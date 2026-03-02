@@ -81,8 +81,7 @@ const input = document.getElementById('renda');
 
 function formatarRenda(el) {
   let value = el.value;
-
-  // Remove tudo que não for número
+  if (!value) return;
   value = value.replace(/\D/g, '');
 
   // Se vazio, limpa o campo
@@ -102,9 +101,9 @@ function formatarRenda(el) {
 }
 
 // ao digitar
-input.addEventListener('input', function () {
-  formatarRenda(this);
-});
+// input.addEventListener('input', function () {
+//   formatarRenda(this);
+// });
 
 function pegarDataCerta(elemento) {
   try {
@@ -341,8 +340,7 @@ $('#form-adesao').addEventListener('submit', async (e) => {
   }
 
 
-    const DeviceData = getDeviceData();
-    console.log(DeviceData);
+  const DeviceData = getDeviceData();
 
   let rendaFinal = $('#renda').value
   rendaFinal = rendaFinal.replace("R$", "").trim()
@@ -356,39 +354,58 @@ $('#form-adesao').addEventListener('submit', async (e) => {
   const nomeSocial = document.getElementById("nomesocial").value
   const dataFinal = somarAno(window.data_encerramento_grupo)
 
-  const payload = {
+  const formFields = document.querySelectorAll(".input-field-adesao-form")
 
+  const fieldsFromForm = Array.from(formFields).map(field => {
+    // Pegar as opções se for um select
+    let options = null;
+    if (field.tagName.toLowerCase() === 'select') {
+      options = Array.from(field.options)
+        .filter(opt => opt.value !== '') // Ignora o "Selecione..."
+        .map(opt => `${opt.text}:${opt.value}`)
+        .join(';') + ';'; 
+    }
+
+    return {
+        campoApi: field.name || field.id,
+        // Usamos dataset para resgatar propriedades que salvamos nele ao criar ou nome alternativo:
+        nome: field.dataset.nome || document.querySelector(`label[for="${field.id}"]`)?.textContent.replace(' *', '') || '',
+        obrigatorio: field.required,
+        type: field.tagName.toLowerCase() === 'select' ? 'select' : field.type,
+        campoCompartilhado: field.dataset.campoCompartilhado === 'true',
+        dominio: field.dataset.dominio === 'true',
+        desabilitar: field.disabled,
+        tamanho: field.maxLength !== -1 ? field.maxLength : null,
+        autoPreencher: field.dataset.autoPreencher === 'true',
+        options: options,
+        conteudo: field.value // O 'conteudo' propriamente dito preenchido pelo usuário
+    }
+  })
+
+  const dados = fieldsFromForm.reduce((acc, field) => {
+    acc[field.campoApi] = field.conteudo
+    return acc
+  }, {})  
+
+  dados.telefone = valorDoTelefone
+  dados.nascimento = dataCorreta
+  dados.ddd = ddd
+  dados.renda = rendaFinal
+  dados.data_encerramento_grupo = dataFinal
+  dados.optin = true
+  dados.cpf = cpf2
+  dados.conf = true
+  dados.data = dataDeEnvio
+  dados.premio_de_seguro = window.valor_mes
+  dados.taxa = window.taxa
+  dados.valor_credito = window.valorcredito
+  dados.nomesocial = nomeSocial
+
+  const payload = {
     DadosDipositivos: DeviceData,
     idsegurado: idsegurado,
-    dados: [{
-      magalu_resposta_nome: $('#nome').value,
-      magalu_resposta_nascimento: dataCorreta,
-      magalu_resposta_rg: $('#rg').value,
-      magalu_resposta_telefone: valorDoTelefone,
-      magalu_resposta_ddd: ddd,
-      magalu_resposta_endereco: $('#endereco').value,
-      magalu_resposta_cidade: $('#cidade').value,
-      magalu_resposta_bairro: $('#bairro').value,
-      magalu_resposta_uf: $('#uf').value,
-      magalu_resposta_cep: $('#cep').value,
-      magalu_resposta_profissao: $('#profissao').value,
-      magalu_resposta_renda: rendaFinal,
-      magalu_resposta_grupo: $('#grupo').value,
-      magalu_resposta_cota: $('#cota').value,
-      magalu_resposta_optin: true,
-      magalu_resposta_pep: $('#pep').value,
-      magalu_resposta_data: dataDeEnvio,
-      magalu_resposta_premio_de_seguro: window.valor_mes,
-      magalu_resposta_taxa: window.taxa,
-      magalu_resposta_valor_credito: window.valorcredito,
-      magalu_resposta_cpf: cpf2,
-      magalu_resposta_conf: true,
-      magalu_resposta_datafim: dataFinal,
-      magalu_resposta_nomeSocial: nomeSocial
-    }]
+    dados: [dados]
   };
-
-
 
   try {
     // let token2 = "TWFnYWx1Okd2OUByTCF4RnoyI0twOHFOdCQxVXc2ZQ=="
@@ -421,3 +438,182 @@ $('#form-adesao').addEventListener('submit', async (e) => {
   stepActive(3);
   dataLayer.push({ event: 'optin_enviado' });
 });
+
+// --- Funções para gerar formulário dinâmico ---
+async function getFormAdesaoFields() {
+
+  let fieldsData = []
+  const idProduto = "200002"
+  
+  await fetch(`https://hmlapicrm.ekio.digital/api/crm/product/find/layouts/lp/${idProduto}`, {
+    method: 'GET',
+    headers: {
+      "Content-Type": "application/json",
+      "X-Token": `${gerarTokenFixo()}`,
+    }
+  }).then(r => r.json()).then(r => {
+    console.log("Resposta da API:", r);
+    const res = r
+    const layoutSelected = res.find(item => item.tpLayout === 19856);
+    console.log("Layout selecionado:", layoutSelected.layout); 
+    fieldsData = layoutSelected.layout;
+  }).catch(err => {
+    console.error("Erro na busca do layout da API:", err);
+  })
+  
+  return fieldsData;
+}
+
+async function renderDinamicForm() {
+  const fields = await getFormAdesaoFields();
+  const container = document.getElementById('dynamic-fields-container');
+  const submitButton = document.getElementById('btnOptIn');
+  const checkboxOptin = document.getElementById('checkbox-orange-optin');
+
+  if(!container) return;
+  container.innerHTML = '';
+
+  console.log(fields)
+
+  if(fields.length === 0) {
+    container.innerHTML = '<h2>Nenhum campo disponível.</h2>';
+    submitButton.style.display = 'none';
+    submitButton.disabled = true;
+    checkboxOptin.style.display = 'none';
+    checkboxOptin.innerHTML = '';
+    return;
+  }
+
+  let currentRow = null;
+
+  fields.forEach(field => {
+    if (field.visual == false) return;
+
+    if (!currentRow || field.colSpan2) {
+      currentRow = document.createElement('div');
+      currentRow.className = 'row';
+      container.appendChild(currentRow);
+    }
+
+    const fieldDiv = document.createElement('div');
+    if (field.colSpan2) fieldDiv.className = 'col-span-2';
+
+    const label = document.createElement('label');
+    label.htmlFor = field.campoApi;
+    label.textContent = field.nome + (field.obrigatorio ? ' *' : '');
+    fieldDiv.appendChild(label);
+
+    if (field.type === 'select') {
+      const select = document.createElement('select');
+      select.id = field.campoApi;
+      select.name = field.campoApi;
+      select.className = 'input-field-adesao-form';
+      
+      // Guardar propriedades customizadas da API no element
+      select.dataset.nome = field.nome;
+      select.dataset.campoCompartilhado = !!field.campoCompartilhado;
+      select.dataset.dominio = !!field.dominio;
+      select.dataset.autoPreencher = !!field.autoPreencher;
+
+      if (field.obrigatorio) select.required = true;
+      if (field.desabilitar) select.disabled = true;
+
+      if (field.options) {
+        let optsArray = [];
+        if (typeof field.options === 'string') {
+          // Ex: "Sim:true;Não:false;"
+          const parts = field.options.split(';').filter(p => p.trim() !== '');
+          optsArray = parts.map(p => {
+            const [lbl, val] = p.split(':');
+            return { label: lbl.trim(), value: val ? val.trim() : '' };
+          });
+          optsArray.unshift({ label: 'Selecione...', value: '' });
+        } else if (Array.isArray(field.options)) {
+          optsArray = field.options;
+        }
+
+        optsArray.forEach(opt => {
+          const option = document.createElement('option');
+          option.value = opt.value;
+          option.textContent = opt.label;
+          select.appendChild(option);
+        });
+      } else {
+        const fallbackOption = document.createElement('option');
+        fallbackOption.value = '';
+        fallbackOption.textContent = 'Selecione...';
+        select.appendChild(fallbackOption);
+      }
+      fieldDiv.appendChild(select);
+    } else {
+      const input = document.createElement('input');
+      input.type = field.type || 'text';
+      input.id = field.campoApi;
+      input.name = field.campoApi;
+      input.className = 'input-field-adesao-form';
+
+      // Guardar propriedades customizadas da API no element
+      input.dataset.nome = field.nome;
+      input.dataset.campoCompartilhado = !!field.campoCompartilhado;
+      input.dataset.dominio = !!field.dominio;
+      input.dataset.autoPreencher = !!field.autoPreencher;
+
+      if (field.obrigatorio) input.required = true;
+      if (field.desabilitar) input.disabled = true;
+      if (field.tamanho) input.maxLength = field.tamanho;
+      if (field.placeholder) input.placeholder = field.placeholder;
+      fieldDiv.appendChild(input);
+    }
+
+    if (field.hint) {
+      const hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = field.hint;
+      fieldDiv.appendChild(hint);
+    }
+
+    currentRow.appendChild(fieldDiv);
+
+    if (field.colSpan2 || currentRow.children.length === 2) {
+      currentRow = null;
+    }
+  });
+
+  const inputRendaNovo = document.getElementById('renda');
+  if (inputRendaNovo) {
+    inputRendaNovo.addEventListener('input', function() {
+      formatarRenda(this);
+    });
+  }
+  
+  // Refazer o preenchimento inicial apos renderizar
+  Object.entries(prefillMap).forEach(([k, sel]) => {
+    const val = qs.get(k);
+    if (val) {
+      const el = document.querySelector(sel);
+      if (el) {
+        if (sel === '#preco') { el.textContent = val; }
+        else { el.value = val; }
+      }
+    }
+  });
+}
+
+// Inicializa o form ao carregar
+renderDinamicForm();
+
+function gerarTokenFixo() {
+  const agora = new Date();
+
+  // Soma 3 horas (3 * 60 * 60 * 1000 ms)
+  const agoraComMais3Horas = new Date(agora.getTime() + 3 * 60 * 60 * 1000);
+
+  const ano = agoraComMais3Horas.getFullYear();
+  const mes = String(agoraComMais3Horas.getMonth() + 1).padStart(2, "0");
+  const dia = String(agoraComMais3Horas.getDate()).padStart(2, "0");
+  const hora = String(agoraComMais3Horas.getHours()).padStart(2, "0");
+
+  const dataHora = `${ano}${mes}${dia}${hora}`;
+
+  return "kokdasa" + dataHora;
+}
