@@ -10,7 +10,7 @@ if [ ! -d "$TARGET_DIR" ]; then
 fi
 
 # Lista de variáveis de ambiente a substituir
-VARS="ENVIRONMENT_VARIABLE URL_WEBHOOK_ENV URL_SENDDATA_WEBHOOK_ENV IMAGE_VERSION"
+VARS="ENVIRONMENT_VARIABLE URL_WEBHOOK_ENV URL_SENDDATA_WEBHOOK_ENV IMAGE_VERSION NOME_EMPRESA CONDICOES_LEGAIS LGPD"
 
 # Procura todos os arquivos HTML e JS na pasta servida pelo Nginx
 FILES=$(find "$TARGET_DIR" -type f \( -name "*.html" -o -name "*.js" \))

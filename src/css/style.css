@@ -12,7 +12,7 @@
       --brand-2:#39B2FF;    /* azul claro  0087ff */
       --brand-3:#0c48bf;    /* azul profundo */
       --accent:#1fff17;     /* link WA */
-      --danger:#D81E05;     /* MAPFRE/erro */
+      --danger:#D81E05;     
       --radius:16px;
     }
     *{box-sizing:border-box}
