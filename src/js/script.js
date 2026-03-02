@@ -32,7 +32,9 @@ window.onload = function () {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
+
   const grupo = validarParametro(params.get("grupo"))
+  console.log("PEGANDO O GRUPO", grupo)
   const StrongGrupoElemente = document.querySelector("#StrongGrupoVar")
 
   StrongGrupoElemente.textContent = grupo
@@ -41,6 +43,7 @@ window.onload = function () {
   StrongPremio_mensalElemente.textContent = premio_mensal_formatado
 
   const StrongCotaElemente = document.querySelector("#StrongCotaVar")
+  console.log("PEGANDO A COTA", cota)
   StrongCotaElemente.textContent = cota
 
   const dataDeNas = validarParametro(params.get("dataDeNas"))
@@ -124,14 +127,20 @@ function pegarDataCerta(elemento) {
 }
 
 function pegarValorRenda(elemento) {
-  let valor = elemento.toString();
-
-  if (valor.includes(',') || valor.includes('.')) {
-    valor = valor.split(/[.,]/)[0];
+  try {
+    let valor = elemento.toString();
+  
+    if (valor.includes(',') || valor.includes('.')) {
+      valor = valor.split(/[.,]/)[0];
+    }
+  
+    const renda = document.getElementById("renda");
+    renda.value = valor;
+  } catch (error) {
+    console.error("Ocorreu um erro na hora de setar o valor da renda")
   }
-
-  document.getElementById("renda").value = valor;
 }
+
 function getDeviceData() {
   const nav = navigator;
 
@@ -189,10 +198,11 @@ function getOS(ua) {
 function pegarValorPeP(elemento) {
   try {
     const valor = elemento?.toLowerCase()
+    const element = document.getElementById("pep")
     if (valor === "sim") {
-      document.getElementById("pep").value = "true";
+      element.value = "true";
     } else if (valor === "não" || valor === "nao") {
-      document.getElementById("pep").value = "false";
+      element.value = "false";
     } else {
       console.warn("Valor inesperado:", valor);
     }
