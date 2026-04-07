@@ -3,8 +3,9 @@ window.onload = function () {
 
   var params = new URLSearchParams(window.location.search)
   //var grupo = params.get("grupo")
-  window.cpf1 = validarCPF(params.get("cpf1"))
-  window.cpf2 = validarParametro(params.get("cpf1"))
+  window.cpf1 = getCPF(params.get("cpf1"))
+  window.cpf_payload = getCPFPayload(params.get("cpf1"))
+  console.log(window.cpf_payload)
   window.idsegurado = validarParametro(params.get("idsegurado"))
   window.data_encerramento_grupo = validarParametro(params.get("data_encerramento_grupo"))
   const pepValor = validarParametro(params.get("pep"))
@@ -14,7 +15,6 @@ window.onload = function () {
   const taxa = validarParametro(params.get("taxa"))
   const valorcredito = validarParametro(params.get("valorcredito"))
   const faixarenda = validarParametro(params.get("faixarenda"))
-  console.log(faixarenda)
   pegarValorRenda(faixarenda)
 
 
@@ -51,30 +51,6 @@ window.onload = function () {
   const cleanUrl = window.location.pathname + window.location.hash;
   window.history.replaceState(null, document.title, cleanUrl);
 }
-
-// const input = document.getElementById('renda');
-
-//   input.addEventListener('input', function () {
-//     let value = this.value;
-
-//     // Remove tudo que não for número
-//     value = value.replace(/\D/g, '');
-
-//     // Se vazio, limpa o campo
-//     if (value === '') {
-//       this.value = '';
-//       return;
-//     }
-
-//     // Converte para número (centavos)
-//     const number = Number(value) / 100;
-
-//     // Formata para Real Brasileiro
-//     this.value = number.toLocaleString('pt-BR', {
-//       style: 'currency',
-//       currency: 'BRL'
-//     });
-//   });
 
 const input = document.getElementById('renda');
 
@@ -208,18 +184,27 @@ function validarParametro(elemento) {
   }
   return elemento
 }
-function validarCPF(elemento) {
+function getCPF(elemento) {
 
   document.getElementById('corpo').style.display = 'block';
 
   try {
+    elemento = elemento.padStart(11, '0');
     elemento = elemento.substring(0, 3);
     return elemento
   }
   catch (error) {
-    console.log("deu erro :(")
     document.getElementById('sumir').style.display = 'none';
     document.getElementById('sumirDados').style.display = 'block';
+  }
+}
+function getCPFPayload(elemento){
+  try {
+    elemento = elemento.padStart(11,'0')
+    console.log("esse é o valor do cpf que vai para o payload ", elemento)
+    return elemento
+  } catch (error) {
+    console.log("algum erro aconteceu ligado ao cpf")
   }
 }
 
@@ -241,7 +226,7 @@ Object.entries(prefillMap).forEach(([k, sel]) => { const val = qs.get(k); if (va
 $('#ano').textContent = new Date().getFullYear();
 
 // Máscara CPF
-$('#cpf').addEventListener('input', e => { let v = e.target.value.replace(/\D/g, '').slice(0, 11); v = v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); e.target.value = v; });
+// $('#cpf').addEventListener('input', e => { let v = e.target.value.replace(/\D/g, '').slice(0, 11); v = v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); e.target.value = v; });
 
 // Validação CPF
 function validaCPF(cpf) {
@@ -249,23 +234,18 @@ function validaCPF(cpf) {
 }
 
 function data() {
-  // horário de Brasília
   let agora = new Date();
   let options = { timeZone: "America/Sao_Paulo" };
   let dataBrasilia = new Date(agora.toLocaleString("en-US", options));
 
-  // soma +3 horas
   dataBrasilia.setHours(dataBrasilia.getHours() + 3);
 
-  // pega ano e hora
   let ano = dataBrasilia.getFullYear();
   let hora = dataBrasilia.getHours().toString().padStart(2, "0");
 
-  // resto da data (dia e mês)
   let dia = dataBrasilia.getDate().toString().padStart(2, "0");
   let mes = (dataBrasilia.getMonth() + 1).toString().padStart(2, "0");
 
-  // monta resultado: ANO + dia/mês + HORA
   let resultado = `${ano}${dia}${mes}${hora}`;
 
   return resultado;
@@ -301,7 +281,7 @@ function stepActive(n) { const dots = $$('.stepper .dot'); dots.forEach((d, i) =
 
 // Fluxo: validar CPF → buscar dados → mostrar formulário
 $('#btnCpf').addEventListener('click', async () => {
-  let cpf = $('#cpf').value.trim();
+  let cpf = GetCpfAndFormat();
   if (!validaCPF(cpf)) { $('#cpfError').classList.remove('hide'); return; }
   $('#cpfError').classList.add('hide');
   $('#cpf_hidden').value = cpf.replace(/\D/g, '');
@@ -310,10 +290,18 @@ $('#btnCpf').addEventListener('click', async () => {
   show($('#form-adesao'));
   stepActive(2);
   dataLayer.push({ event: 'cpf_validado' });
-  console.log(input)
   let novoValor = input
   novoValor.value = novoValor.value + '00'
   formatarRenda(input);
+
+  function GetCpfAndFormat() {
+  const d1 = document.getElementById("CpfDigito1").value;
+  const d2 = document.getElementById("CpfDigito2").value;
+  const d3 = document.getElementById("CpfDigito3").value;
+
+  return d1 + d2 + d3;
+}
+
 });
 
 $('#btnLimpar').addEventListener('click', () => { $('#cpf').value = ''; $('#cpf').focus(); });
@@ -342,7 +330,6 @@ $('#form-adesao').addEventListener('submit', async (e) => {
 
 
     const DeviceData = getDeviceData();
-    console.log(DeviceData);
 
   let rendaFinal = $('#renda').value
   rendaFinal = rendaFinal.replace("R$", "").trim()
@@ -381,7 +368,7 @@ $('#form-adesao').addEventListener('submit', async (e) => {
       magalu_resposta_premio_de_seguro: window.valor_mes,
       magalu_resposta_taxa: window.taxa,
       magalu_resposta_valor_credito: window.valorcredito,
-      magalu_resposta_cpf: cpf2,
+      magalu_resposta_cpf: cpf_payload,
       magalu_resposta_conf: true,
       magalu_resposta_datafim: dataFinal,
       magalu_resposta_nomeSocial: nomeSocial
@@ -391,7 +378,6 @@ $('#form-adesao').addEventListener('submit', async (e) => {
 
 
   try {
-    // let token2 = "TWFnYWx1Okd2OUByTCF4RnoyI0twOHFOdCQxVXc2ZQ=="
 
     const btn = document.getElementById('btnOptIn');
     btn.disabled = true;
