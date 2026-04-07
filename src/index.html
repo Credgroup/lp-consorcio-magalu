@@ -59,7 +59,7 @@
 
     <section class="grid">
       <div>
-        <article class="panel" id="step-cpf">
+        <!-- <article class="panel" id="step-cpf">
           <div class="hd">1) Comece informando os 3 primeiros dígitos do seu CPF <div class="stepper"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div></div>
           <div class="bd">
             <div class="row">
@@ -75,7 +75,45 @@
               </div>
             </div>
           </div>
-        </article>
+        </article> -->
+
+        <article class="panel" id="step-cpf">
+        <div class="hd">
+          1) Comece informando os 3 primeiros dígitos do seu CPF
+          <div class="stepper">
+            <span class="dot active"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+        </div>
+
+        <div class="bd">
+          <div class="row">
+            <div>
+              <label>CPF (3 primeiros dígitos)</label>
+
+              <div class="cpf-group">
+                <input type="text" inputmode="numeric" maxlength="1" class="cpf-digit" id="CpfDigito1" />
+                <input type="text" inputmode="numeric" maxlength="1" class="cpf-digit" id="CpfDigito2"/>
+                <input type="text" inputmode="numeric" maxlength="1" class="cpf-digit" id="CpfDigito3" />
+              </div>
+
+              <div id="cpfHint" class="hint">
+                Usaremos para localizar seus dados no Magalu. Não armazenamos sem o seu consentimento.
+              </div>
+
+              <div id="cpfError" class="error hide bold" role="alert" style="color: #ffffff">
+                CPF INVÁLIDO. VERIFIQUE E TENTE NOVAMENTE.
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:flex-end;gap:12px">
+              <button id="btnCpf" class="cta secondary">Validar CPF</button>
+              <button id="btnLimpar" class="cta" type="button">Limpar</button>
+            </div>
+          </div>
+        </div>
+      </article>
 
         <form class="panel hide" id="form-adesao" method="post" action="#">
           <!-- <div class="hd">2) Dados do participante -->
